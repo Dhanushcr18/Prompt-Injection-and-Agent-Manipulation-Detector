@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg: #020A06;
+  --color-panel: #061A10;
+  --color-accent: #C1FF72;
+  --color-primary: #249344;
+  --color-danger: #FF4D4D;
+  --color-warn: #FFB020;
+}
+
+@layer base {
+  html {
+    @apply font-inter antialiased;
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-size: 16px;
+  }
+  body {
+    @apply bg-bg text-zinc-100 min-h-screen selection:bg-accent/30 selection:text-white font-inter;
+    background-color: #020A06;
+  }
+  h1,h2,h3,h4,h5,h6 {
+    @apply font-inter font-bold tracking-tight text-white;
+  }
+  code, pre, kbd, samp {
+    @apply font-mono;
+  }
+
+  /* Custom cyber scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #020A06;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(36, 147, 68, 0.45);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(193, 255, 114, 0.7);
+  }
+}
+
+@layer components {
+  .panel {
+    @apply bg-[#05170f]/90 border border-primary/35 rounded-xl backdrop-blur-md shadow-[0_4px_24px_rgba(0,0,0,0.55)];
+  }
+  .btn {
+    @apply px-4 py-2 rounded-lg font-mono text-xs font-semibold tracking-wide transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-accent/50 focus:ring-offset-1 focus:ring-offset-bg;
+  }
+  .btn-primary {
+    @apply btn bg-primary text-bg hover:bg-primary/90 active:scale-[0.98] shadow-[0_0_12px_rgba(36,147,68,0.4)];
+  }
+  .btn-danger {
+    @apply btn bg-danger text-white hover:bg-danger/90 active:scale-[0.98] shadow-[0_0_12px_rgba(255,77,77,0.4)];
+  }
+  .btn-ghost {
+    @apply btn bg-bg/80 border border-primary/40 hover:bg-primary/20 hover:border-accent/50 text-accent;
+  }
+  .btn-accent {
+    @apply btn bg-accent text-bg hover:bg-accent/90 active:scale-[0.98] shadow-[0_0_14px_rgba(193,255,114,0.35)];
+  }
+  .input {
+    @apply w-full bg-bg/90 border border-primary/40 rounded-lg px-3.5 py-2.5 text-white placeholder:text-zinc-500 focus:border-accent focus:ring-1 focus:ring-accent/30 focus:outline-none font-mono text-sm;
+  }
+  .label {
+    @apply block text-xs font-mono font-medium text-zinc-300 mb-1.5 uppercase tracking-wider;
+  }
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded text-xs font-mono font-semibold;
+  }
+  .badge-allow {
+    @apply badge bg-emerald-500/20 text-emerald-300 border border-emerald-500/40;
+  }
+  .badge-sanitize {
+    @apply badge bg-amber-500/20 text-amber-300 border border-amber-500/40;
+  }
+  .badge-block {
+    @apply badge bg-danger/20 text-red-300 border border-danger/40;
+  }
+  .layer-chip {
+    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold border transition-all;
+  }
+  .layer-chip-l1 {
+    @apply layer-chip bg-emerald-500/20 border-emerald-500/50 text-emerald-300;
+  }
+  .layer-chip-l2 {
+    @apply layer-chip bg-blue-500/20 border-blue-500/50 text-blue-300;
+  }
+  .layer-chip-l3 {
+    @apply layer-chip bg-violet-500/20 border-violet-500/50 text-violet-300;
+  }
+  .layer-chip-l4 {
+    @apply layer-chip bg-orange-500/20 border-orange-500/50 text-orange-300;
+  }
+  .risk-gauge {
+    @apply relative flex items-center justify-center;
+  }
+  .card-hover {
+    @apply transition-all duration-300 hover:border-accent/50 hover:shadow-[0_0_24px_rgba(193,255,114,0.2)];
+  }
+}
+
+@layer utilities {
+  .scanline-bg {
+    background-image: 
+      linear-gradient(0deg, transparent 50%, rgba(36,147,68,0.015) 50%),
+      linear-gradient(90deg, transparent 50%, rgba(36,147,68,0.01) 50%);
+    background-size: 4px 4px, 60px 60px;
+  }
+  .grid-bg {
+    background-image: 
+      linear-gradient(rgba(36,147,68,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(36,147,68,0.035) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .glow-lime {
+    box-shadow: 0 0 24px rgba(193, 255, 114, 0.4);
+  }
+  .glow-green {
+    box-shadow: 0 0 24px rgba(36, 147, 68, 0.4);
+  }
+  .glow-danger {
+    box-shadow: 0 0 24px rgba(255, 77, 77, 0.4);
+  }
+  .text-gradient {
+    background: linear-gradient(135deg, #C1FF72 0%, #249344 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
