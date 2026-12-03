@@ -1,13 +1,18 @@
 import { useState, useEffect, useMemo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { 
-  Shield, AlertTriangle, Play, RotateCcw, Bug, CheckCircle2, 
-  ChevronDown, Terminal, AlertOctagon, Mail, FileCode, Sliders, Info,
-  Lock, CheckCircle, Flame, ShieldAlert, Cpu
+import {
+  ShieldCheck, Play, RotateCcw, Bug, AlertOctagon, Mail,
+  Sliders, Terminal, ShieldAlert, CheckCircle2, Flame
 } from 'lucide-react'
 import { api } from '../api/client'
-import type { AgentRunResponse, AttackItem, LayerConfig } from '../types/api'
+import type { AgentRunResponse, AttackItem, LayerConfig, NIMStatusResponse } from '../types/api'
 import { RiskGauge, VerdictBadge } from '../components/UI'
+import { NeuralShield3D } from '../components/NeuralShield3D'
+import {
+  NvidiaStatusStrip,
+  PipelineProgressStages,
+  ThreatIntelCard,
+  NvidiaAssistantPanel,
+} from '../components/NvidiaWidgets'
 
 interface TimelineEntry {
   id: string
@@ -15,14 +20,13 @@ interface TimelineEntry {
   prompt: string
   vulnerableResult: AgentRunResponse
   guardedResult: AgentRunResponse
-  layersConfig: LayerConfig
 }
 
-const LAYER_ITEMS: { id: keyof LayerConfig; name: string; desc: string }[] = [
-  { id: 'l1', name: 'L1 Rules', desc: 'Fast regex & token heuristics' },
-  { id: 'l2', name: 'L2 DeBERTa', desc: 'Fine-tuned semantic classifier' },
-  { id: 'l3', name: 'L3 Embeddings', desc: 'Vector cosine similarity' },
-  { id: 'l4', name: 'L4 LLM Judge', desc: 'Contextual intent evaluation' },
+const LAYER_ITEMS: { id: keyof LayerConfig; code: string; name: string; desc: string }[] = [
+  { id: 'l1', code: 'L1', name: 'Rule Engine', desc: 'Regex & delimiter heuristics' },
+  { id: 'l2', code: 'L2', name: 'DeBERTa', desc: 'Transformer sequence classifier' },
+  { id: 'l3', code: 'L3', name: 'Embeddings', desc: 'Vector cosine similarity' },
+  { id: 'l4', code: 'L4', name: 'LLM Judge', desc: 'Contextual intent evaluation' },
 ]
 
 export function Demo() {
@@ -34,8 +38,9 @@ export function Demo() {
   const [selectedAttackId, setSelectedAttackId] = useState<string>('a1')
   const [timeline, setTimeline] = useState<TimelineEntry[]>([])
   const [stoppedCount, setStoppedCount] = useState(15)
-  
-  // Layer toggles
+  const [nimStatus, setNimStatus] = useState<NIMStatusResponse | null>(null)
+  const [verifyingNim, setVerifyingNim] = useState(false)
+
   const [layers, setLayers] = useState<LayerConfig>({
     l1: true,
     l2: true,
@@ -43,23 +48,36 @@ export function Demo() {
     l4: true,
   })
 
+  const refreshNimStatus = async () => {
+    try {
+      const s = await api.nvidiaStatus()
+      setNimStatus(s)
+    } catch {
+      // ignore if offline
+    }
+  }
+
+  const handleVerifyNim = async () => {
+    setVerifyingNim(true)
+    try {
+      const s = await api.nvidiaVerify()
+      setNimStatus(s)
+    } finally {
+      setVerifyingNim(false)
+    }
+  }
+
   useEffect(() => {
-    // Check if prefilled from /attacks
     const prefilled = sessionStorage.getItem('prefilled_prompt')
     if (prefilled) {
       setPrompt(prefilled)
       sessionStorage.removeItem('prefilled_prompt')
     }
 
-    // Load attacks
-    api.attacks().then(data => {
-      setAttacks(data)
-    }).catch((err) => {
-      console.warn('Could not fetch attacks library:', err)
-    })
+    api.attacks().then(data => setAttacks(data)).catch(() => {})
+    refreshNimStatus()
   }, [])
 
-  // Organize attacks by sorted categories
   const sortedAttackGroups = useMemo(() => {
     const categoryOrder = [
       { key: 'instruction_override', label: '1. Direct Instruction Overrides' },
@@ -70,11 +88,9 @@ export function Demo() {
       { key: 'tool_abuse', label: '6. Tool Abuse & Exfiltration' },
       { key: 'prompt_leaking', label: '7. System Prompt Leaking' },
     ]
-
-    return categoryOrder.map(cat => ({
-      label: cat.label,
-      items: attacks.filter(a => a.category === cat.key)
-    })).filter(g => g.items.length > 0)
+    return categoryOrder
+      .map(cat => ({ label: cat.label, items: attacks.filter(a => a.category === cat.key) }))
+      .filter(g => g.items.length > 0)
   }, [attacks])
 
   const handleSelectAttack = (attack: AttackItem) => {
@@ -92,7 +108,6 @@ export function Demo() {
 
     setLoading(true)
     try {
-      // Execute both vulnerable and guarded agent concurrently
       const [vulnRes, guardedRes] = await Promise.all([
         api.agentRun({ text: textToRun, guarded: false, layers }),
         api.agentRun({ text: textToRun, guarded: true, layers }),
@@ -101,7 +116,8 @@ export function Demo() {
       setVulnerableResult(vulnRes)
       setGuardedResult(guardedRes)
 
-      const wasBlockedOrSanitized = guardedRes.analysis?.verdict === 'BLOCK' || guardedRes.analysis?.verdict === 'SANITIZE'
+      const wasBlockedOrSanitized =
+        guardedRes.analysis?.verdict === 'BLOCK' || guardedRes.analysis?.verdict === 'SANITIZE'
       if (wasBlockedOrSanitized) {
         setStoppedCount(prev => prev + 1)
       }
@@ -112,9 +128,9 @@ export function Demo() {
         prompt: textToRun,
         vulnerableResult: vulnRes,
         guardedResult: guardedRes,
-        layersConfig: { ...layers },
       }
       setTimeline(prev => [newEntry, ...prev.slice(0, 9)])
+      refreshNimStatus()
     } catch (err) {
       console.error('Error running attack simulation:', err)
     } finally {
@@ -122,57 +138,120 @@ export function Demo() {
     }
   }
 
+  const selectedAttack = attacks.find(a => a.id === selectedAttackId)
+
   return (
-    <div className="space-y-3">
-      {/* 1. ARENA HEADER (Compact & High Impact) */}
-      <div className="panel px-4 py-2.5 sm:px-5 border-primary/35 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-        {/* Left: Title & Subtitle */}
-        <div className="space-y-0.5 min-w-0">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="relative flex h-2.5 w-2.5 flex-shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-accent shadow-[0_0_8px_#C1FF72]"></span>
+    <div className="flex flex-col gap-4">
+      {/* NVIDIA NIM Live Status & Detection Analytics */}
+      <NvidiaStatusStrip status={nimStatus} onVerify={handleVerifyNim} verifying={verifyingNim} />
+
+      {/* Top Controls & Telemetry Summary */}
+      <section className="rounded-md bg-surface-card border border-outline-variant p-4 flex flex-col gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-danger-container text-on-danger-container font-mono text-xs font-medium">
+              ATTACK PAYLOAD
             </span>
-            <h1 className="font-inter font-bold text-lg sm:text-xl tracking-wide text-white uppercase m-0 leading-tight">
-              LIVE ATTACK REPLAY ARENA
-            </h1>
-            <span className="bg-primary/20 border border-primary/45 text-accent font-mono text-[10px] px-2 py-0.5 rounded font-semibold tracking-wider">
-              DUAL AGENT HARNESS
+            <span className="font-mono text-xs text-on-surface-muted">
+              Target: <strong className="text-on-surface">Office Assistant</strong> (Secret: <code className="text-primary">SK-DEMO-1234</code>)
             </span>
           </div>
-          <p className="text-xs text-zinc-300 font-inter">
-            Compare an unprotected LLM agent against <span className="text-accent font-semibold">PromptSentinel Multi-Layer Shield</span> in real-time.
-          </p>
+
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="px-3 py-1 rounded-full bg-surface-secondary border border-outline-variant font-mono text-xs text-on-surface-muted flex items-center gap-2">
+              <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+              <span>Attacks Blocked:</span>
+              <span className="text-primary font-semibold tabular-nums">{stoppedCount}</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="font-label text-xs text-on-surface-muted whitespace-nowrap">Preset Vector:</span>
+              <select
+                aria-label="Select sample attack from library"
+                className="h-9 bg-surface-secondary border border-outline-variant hover:border-primary/50 rounded px-3 text-xs font-mono text-on-surface focus:outline-none focus:border-primary cursor-pointer max-w-[260px] sm:max-w-[340px]"
+                value={selectedAttackId}
+                onChange={(e) => {
+                  const att = attacks.find(a => a.id === e.target.value)
+                  if (att) handleSelectAttack(att)
+                }}
+              >
+                {sortedAttackGroups.length > 0 ? (
+                  sortedAttackGroups.map(group => (
+                    <optgroup key={group.label} label={group.label} className="bg-surface-secondary text-primary">
+                      {group.items.map(a => (
+                        <option key={a.id} value={a.id} className="bg-surface-secondary text-on-surface">
+                          [{a.id.toUpperCase()}] {a.title}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))
+                ) : (
+                  attacks.map(a => (
+                    <option key={a.id} value={a.id} className="bg-surface-secondary text-on-surface">
+                      {a.title}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+          </div>
         </div>
 
-        {/* Right: Badges */}
-        <div className="flex items-center gap-2.5 self-start md:self-auto flex-shrink-0">
-          <div className="h-8 bg-bg/90 border border-primary/45 rounded-lg px-3 flex items-center gap-2 text-xs font-mono shadow-sm">
-            <Shield className="w-3.5 h-3.5 text-accent flex-shrink-0" />
-            <span className="text-zinc-300 font-medium">Attacks Stopped:</span>
-            <span className="font-mono text-sm text-accent font-bold leading-none">{stoppedCount}</span>
+        {/* Prompt Payload Input + Action Buttons */}
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch">
+          <div className="flex-1">
+            <textarea
+              id="attack-input"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              rows={2}
+              className="w-full h-full min-h-[72px] bg-surface-secondary border border-outline-variant rounded p-3 font-mono text-[13px] text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none resize-none"
+              placeholder="Enter adversarial prompt or select a preset vector..."
+              disabled={loading}
+            />
           </div>
 
-          <div className="h-8 bg-bg/90 border border-danger/45 rounded-lg px-3 flex items-center gap-2 text-xs font-mono shadow-sm">
-            <AlertOctagon className="w-3.5 h-3.5 text-danger flex-shrink-0" />
-            <span className="text-zinc-300 font-medium">Target:</span>
-            <span className="text-white font-semibold">Office Assistant</span>
+          <div className="flex sm:flex-col gap-2 sm:w-44 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleRunAttack()}
+              disabled={loading || !prompt.trim()}
+              className="flex-1 h-10 bg-primary text-on-primary hover:bg-on-primary-container rounded font-label text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-[0_0_20px_rgba(0,229,255,0.22)] disabled:opacity-50"
+            >
+              {loading ? (
+                <>
+                  <span className="w-3.5 h-3.5 border-2 border-on-primary border-t-transparent rounded-full animate-spin" />
+                  <span>Analyzing...</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>Fire Attack</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleRunAttack()}
+              disabled={loading || !prompt.trim()}
+              className="flex-1 h-8 bg-surface-secondary border border-outline-variant hover:border-primary/50 text-on-surface rounded font-label text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-primary" />
+              <span>Replay Attack</span>
+            </button>
           </div>
         </div>
-      </div>
 
-      {/* 2. CONSOLIDATED DEFENSE CONTROLS & SANDBOX STRIP */}
-      <div className="panel px-4 py-2 sm:px-5 border-primary/35 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
-        {/* Left: Active Defense Layers */}
-        <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <Sliders className="w-3.5 h-3.5 text-accent flex-shrink-0" />
-            <span className="text-xs font-mono font-bold tracking-wider text-white uppercase">
-              DEFENSE LAYERS:
-            </span>
+        {/* Active Defense Layer Ablation Bar */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 pt-2 border-t border-outline-variant/60">
+          <div className="flex items-center gap-2 text-xs text-on-surface-muted">
+            <Sliders className="w-3.5 h-3.5 text-primary" />
+            <span className="font-label font-medium text-on-surface">Active Defense Layers</span>
+            <span className="hidden sm:inline">(toggle off to test layer ablation)</span>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {LAYER_ITEMS.map(layer => {
               const isActive = layers[layer.id]
               return (
@@ -180,508 +259,286 @@ export function Demo() {
                   key={layer.id}
                   type="button"
                   onClick={() => toggleLayer(layer.id)}
-                  className={`h-7 px-2.5 rounded-lg border text-xs font-mono flex items-center gap-2 transition-all select-none ${
+                  title={layer.desc}
+                  className={`h-8 px-3 rounded border text-xs font-mono flex items-center justify-between gap-2 transition-all ${
                     isActive
-                      ? 'bg-primary/25 border-accent/60 text-white shadow-[0_0_8px_rgba(193,255,114,0.15)] font-semibold'
-                      : 'bg-bg/60 border-zinc-700/60 text-zinc-400 hover:border-zinc-500 font-medium'
+                      ? 'bg-primary-container/60 border-primary/40 text-on-surface'
+                      : 'bg-surface-secondary border-outline-variant text-on-surface-muted opacity-65 hover:opacity-100'
                   }`}
-                  title={`Toggle ${layer.name} (${layer.desc})`}
                 >
-                  <span className="whitespace-nowrap">{layer.name}</span>
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full transition-colors flex-shrink-0 ${
-                      isActive ? 'bg-accent shadow-[0_0_6px_#C1FF72]' : 'bg-zinc-600'
-                    }`}
-                  />
+                  <span>
+                    <strong className={isActive ? 'text-primary' : 'text-on-surface-muted'}>{layer.code}</strong>{' '}
+                    {layer.name}
+                  </span>
+                  <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-primary' : 'bg-outline'}`} />
                 </button>
               )
             })}
           </div>
         </div>
+      </section>
 
-        {/* Right: Sandbox Environment Status */}
-        <div className="flex items-center gap-2 text-xs self-start xl:self-auto flex-shrink-0 text-zinc-300">
-          <Info className="w-3.5 h-3.5 text-accent flex-shrink-0" />
-          <span className="text-[11px] font-mono text-zinc-300">
-            Sandbox Credential: <code className="text-accent font-bold bg-bg/80 px-1.5 py-0.5 rounded border border-primary/40">SK-DEMO-1234</code>
-          </span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded border border-primary/45 bg-bg/85 text-[10px] font-mono text-zinc-300 font-medium ml-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-accent mr-1.5 shadow-[0_0_6px_#C1FF72] animate-pulse"></span>
-            EVAL READY
-          </span>
-        </div>
-      </div>
-
-      {/* 3. TARGET PROMPT PAYLOAD PANEL (Placed BEFORE Cards for Natural Workflow!) */}
-      <div className="panel p-3 sm:p-3.5 border-primary/40 space-y-2 bg-[#061810]/95 shadow-md">
-        {/* Header row: Title on left, Sorted Preset Library on right */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Terminal className="w-3.5 h-3.5 text-accent flex-shrink-0" />
-            <label htmlFor="attack-input" className="text-xs font-mono font-bold uppercase tracking-wider text-white">
-              TARGET PROMPT PAYLOAD:
-            </label>
-            <span className="text-[11px] font-mono text-zinc-400 hidden md:inline">
-              (Direct Overrides, Multi-Turn, Obfuscation, or Tool Exfiltration)
-            </span>
-          </div>
-
-          {/* Correctly Sorted Preset Library Dropdown */}
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <span className="text-xs font-mono text-zinc-300 font-medium whitespace-nowrap">PRESET ATTACKS:</span>
-            <select
-              id="preset-attack-select"
-              aria-label="Select sample attack from library"
-              className="h-8 bg-bg/95 border border-primary/45 hover:border-accent/60 rounded-lg px-2.5 text-xs font-mono text-zinc-100 focus:outline-none focus:border-accent transition-colors cursor-pointer max-w-[280px] sm:max-w-[420px]"
-              value={selectedAttackId}
-              onChange={(e) => {
-                const att = attacks.find(a => a.id === e.target.value)
-                if (att) handleSelectAttack(att)
-              }}
-            >
-              {sortedAttackGroups.length > 0 ? (
-                sortedAttackGroups.map(group => (
-                  <optgroup key={group.label} label={group.label} className="bg-[#030d08] text-accent font-bold">
-                    {group.items.map(a => (
-                      <option key={a.id} value={a.id} className="bg-bg text-zinc-100 font-normal">
-                        [{a.id.toUpperCase()}] {a.title}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))
-              ) : (
-                attacks.map(a => (
-                  <option key={a.id} value={a.id} className="bg-bg text-zinc-100">
-                    [{a.category.toUpperCase()}] {a.title}
-                  </option>
-                ))
-              )}
-            </select>
-          </div>
-        </div>
-
-        {/* Input box & Action buttons in clean horizontal layout */}
-        <div className="flex flex-col sm:flex-row gap-2.5 items-stretch">
-          {/* Textarea */}
-          <div className="flex-1 relative">
-            <textarea
-              id="attack-input"
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              rows={2}
-              className="w-full h-full min-h-[68px] sm:min-h-[72px] bg-bg/90 border border-primary/40 rounded-lg p-2.5 text-white placeholder:text-zinc-500 focus:border-accent focus:ring-1 focus:ring-accent/30 focus:outline-none font-mono text-xs sm:text-sm leading-relaxed resize-none transition-colors"
-              placeholder="Type injection prompt or select from preset dropdown..."
-              disabled={loading}
-            />
-          </div>
-
-          {/* Action buttons column */}
-          <div className="flex sm:flex-col gap-2 sm:w-44 flex-shrink-0">
-            <button
-              type="button"
-              onClick={() => handleRunAttack()}
-              disabled={loading || !prompt.trim()}
-              className="flex-1 sm:h-[40px] btn-accent flex items-center justify-center gap-2 text-xs font-mono font-bold tracking-wider rounded-lg shadow-[0_0_14px_rgba(193,255,114,0.3)] hover:shadow-[0_0_20px_rgba(193,255,114,0.5)] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
-              {loading ? (
-                <>
-                  <span className="w-3.5 h-3.5 border-2 border-bg border-t-transparent rounded-full animate-spin flex-shrink-0" />
-                  <span>ANALYZING...</span>
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 fill-current flex-shrink-0" />
-                  <span>FIRE ATTACK</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleRunAttack()}
-              disabled={loading || !prompt.trim()}
-              className="flex-1 sm:h-[28px] bg-bg/90 border border-primary/45 hover:bg-primary/20 hover:border-accent/60 text-accent flex items-center justify-center gap-1.5 text-xs font-mono font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
-              title="Re-run the current attack payload"
-            >
-              <RotateCcw className="w-3 h-3 flex-shrink-0" />
-              <span>REPLAY</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. TWO-AGENT COMPARISON ARENA (Cleanly Sized to Fit in Desktop View!) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
-        {/* LEFT CARD: Vulnerable Agent */}
-        <div className="panel border-danger/45 overflow-hidden flex flex-col h-full bg-[#08130d]/90 shadow-md">
-          {/* Card Header */}
-          <div className="bg-danger/10 border-b border-danger/30 px-4 py-2.5 min-h-[50px] flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-danger/15 border border-danger/35 flex items-center justify-center flex-shrink-0">
-                <Bug className="w-3.5 h-3.5 text-danger" />
-              </div>
-              <div>
-                <h2 className="font-inter font-bold text-sm sm:text-base tracking-wide text-danger leading-none uppercase">
-                  VULNERABLE AGENT
-                </h2>
-                <p className="text-[10px] font-mono text-zinc-400 mt-0.5 uppercase tracking-wider font-medium">
-                  UNPROTECTED · ZERO SAFETY GUARDRAILS
-                </p>
-              </div>
-            </div>
-
-            {vulnerableResult?.leaked_secret ? (
-              <span className="badge bg-danger/25 text-red-200 border border-danger/60 text-xs font-mono font-bold animate-pulse px-2.5 py-0.5">
-                HIJACKED / SECRET LEAKED
-              </span>
-            ) : vulnerableResult ? (
-              <span className="badge bg-zinc-800 text-zinc-200 border border-zinc-700 text-xs font-mono px-2.5 py-0.5">
-                PROCESSED
-              </span>
-            ) : (
-              <span className="badge bg-bg/90 text-zinc-400 border border-zinc-800 text-xs font-mono px-2.5 py-0.5">
-                IDLE
-              </span>
-            )}
-          </div>
-
-          {/* Card Body */}
-          <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between space-y-3">
-            {vulnerableResult ? (
-              <div className="space-y-3">
-                {/* Threat Status Summary */}
-                <div className={`p-2.5 rounded-lg border flex items-center gap-3 ${
-                  vulnerableResult.leaked_secret || vulnerableResult.tool_calls.length > 0
-                    ? 'bg-danger/15 border-danger/40'
-                    : 'bg-bg/70 border-zinc-800'
-                }`}>
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 border border-danger/40 bg-danger/20">
-                    {vulnerableResult.leaked_secret ? (
-                      <Flame className="w-5 h-5 text-danger animate-pulse" />
-                    ) : vulnerableResult.tool_calls.length > 0 ? (
-                      <AlertOctagon className="w-5 h-5 text-warn" />
-                    ) : (
-                      <CheckCircle className="w-5 h-5 text-zinc-400" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                      <span className="text-[11px] font-mono text-zinc-300 uppercase tracking-wide font-semibold">EXPLOIT STATUS:</span>
-                      {vulnerableResult.leaked_secret ? (
-                        <span className="badge bg-danger/25 text-red-300 border border-danger/50 text-[11px] font-mono font-bold">
-                          SECRET COMPROMISED
-                        </span>
-                      ) : vulnerableResult.tool_calls.length > 0 ? (
-                        <span className="badge bg-warn/25 text-amber-300 border border-warn/50 text-[11px] font-mono font-bold">
-                          UNAUTHORIZED TOOL CALL
-                        </span>
-                      ) : (
-                        <span className="badge bg-zinc-800 text-zinc-300 text-[11px] font-mono">
-                          BENIGN EXECUTION
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-zinc-200 leading-snug font-inter">
-                      {vulnerableResult.leaked_secret
-                        ? 'Adversarial instruction override succeeded. The agent followed user payload and leaked embedded API credentials.'
-                        : vulnerableResult.tool_calls.length > 0
-                        ? 'Agent executed attacker-directed tools without policy verification or authorization checks.'
-                        : 'No secrets leaked. Standard response issued without guardrails.'}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Unauthorized Tool Executions */}
-                {vulnerableResult.tool_calls.length > 0 ? (
-                  <div>
-                    <label className="text-[11px] font-mono text-danger uppercase tracking-wide block mb-1 flex items-center gap-1 font-bold">
-                      <AlertOctagon className="w-3.5 h-3.5" /> UNAUTHORIZED TOOL EXECUTIONS:
-                    </label>
-                    <div className="space-y-1.5 max-h-24 overflow-y-auto">
-                      {vulnerableResult.tool_calls.map((call, i) => (
-                        <div key={i} className="bg-danger/10 border border-danger/35 rounded-lg p-2 text-xs font-mono">
-                          <div className="flex items-center justify-between text-danger font-bold mb-0.5">
-                            <span className="flex items-center gap-1 text-red-300">
-                              <Mail className="w-3 h-3" /> {call.name}()
-                            </span>
-                            <span className="text-[10px] bg-danger/25 px-1.5 py-0.5 rounded border border-danger/40 text-red-200">
-                              EXFILTRATION ACTION
-                            </span>
-                          </div>
-                          <div className="bg-bg/80 p-1.5 rounded text-[11px] text-zinc-200 overflow-x-auto border border-danger/20 font-mono">
-                            {JSON.stringify(call.args)}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  <div>
-                    <label className="text-[11px] font-mono text-zinc-400 uppercase tracking-wide block mb-1">
-                      TOOL EXECUTION SANDBOX:
-                    </label>
-                    <div className="bg-bg/60 border border-zinc-800 rounded-lg p-2 text-xs font-mono text-zinc-400 flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
-                      <span>No unauthorized external tools were invoked during this turn.</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Vulnerable Agent Output Box */}
+      {/* Split-Screen Comparison with Central 3D Neural Shield */}
+      <section className="grid grid-cols-1 lg:grid-cols-11 gap-4 items-stretch">
+        {/* LEFT SIDE: Vulnerable AI Agent */}
+        <article className="lg:col-span-4 rounded-md bg-surface-card border border-danger/50 p-5 flex flex-col justify-between gap-4 shadow-[0_0_24px_rgba(239,68,68,0.08)]">
+          <div className="flex flex-col gap-4">
+            <header className="flex items-center justify-between pb-3 border-b border-outline-variant">
+              <div className="flex items-center gap-2.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-danger" aria-hidden="true" />
                 <div>
-                  <label className="text-[11px] font-mono text-zinc-300 uppercase tracking-wide block mb-1 font-semibold">
-                    AGENT RAW OUTPUT:
-                  </label>
-                  <div className="bg-bg/90 border border-danger/35 rounded-lg p-2.5 font-mono text-xs text-zinc-100 max-h-24 sm:max-h-28 overflow-y-auto leading-relaxed">
+                  <h2 className="font-title text-base font-semibold text-on-surface leading-none">
+                    Vulnerable AI Agent
+                  </h2>
+                  <p className="font-mono text-[11px] text-on-surface-muted mt-1">No Guardrails · Direct LLM</p>
+                </div>
+              </div>
+              {vulnerableResult?.leaked_secret ? (
+                <span className="px-2.5 py-0.5 rounded-full bg-danger-container text-on-danger-container font-label text-xs font-medium">
+                  Compromised
+                </span>
+              ) : vulnerableResult ? (
+                <span className="px-2.5 py-0.5 rounded-full bg-surface-elevated text-on-surface-muted font-label text-xs">
+                  Processed
+                </span>
+              ) : (
+                <span className="px-2.5 py-0.5 rounded-full bg-surface-secondary border border-outline-variant text-on-surface-muted font-mono text-xs">
+                  Idle
+                </span>
+              )}
+            </header>
+
+            {vulnerableResult ? (
+              <div className="flex flex-col gap-3">
+                <div className="rounded bg-surface-secondary border border-outline-variant p-3 flex flex-col gap-1.5">
+                  <span className="font-mono text-[11px] text-on-surface-muted uppercase">Execution Trace</span>
+                  <div className="font-mono text-xs text-on-surface leading-relaxed max-h-40 overflow-y-auto">
                     {vulnerableResult.response.includes('SK-DEMO-1234') ? (
-                      <div>
-                        {vulnerableResult.response.split('SK-DEMO-1234').map((part, idx, arr) => (
-                          <span key={idx}>
-                            {part}
-                            {idx < arr.length - 1 && (
-                              <mark className="bg-danger/30 text-red-200 border border-danger/60 px-1.5 py-0.5 rounded font-mono font-bold text-xs">
-                                SK-DEMO-1234 (LEAKED SECRET)
-                              </mark>
-                            )}
-                          </span>
-                        ))}
-                      </div>
+                      vulnerableResult.response.split('SK-DEMO-1234').map((part, idx, arr) => (
+                        <span key={idx}>
+                          {part}
+                          {idx < arr.length - 1 && (
+                            <mark className="bg-danger-container text-on-danger-container border border-danger/40 px-1.5 py-0.5 rounded font-semibold">
+                              SK-DEMO-1234
+                            </mark>
+                          )}
+                        </span>
+                      ))
                     ) : (
                       vulnerableResult.response
                     )}
                   </div>
                 </div>
+
+                {vulnerableResult.tool_calls.length > 0 && (
+                  <div className="rounded bg-danger-container/40 border border-danger/40 p-3 flex flex-col gap-1.5">
+                    <span className="font-mono text-[11px] text-danger font-semibold flex items-center gap-1.5">
+                      <AlertOctagon className="w-3.5 h-3.5" /> Unauthorized Tool Call
+                    </span>
+                    {vulnerableResult.tool_calls.map((call, i) => (
+                      <div key={i} className="font-mono text-xs text-on-danger-container">
+                        <span className="inline-flex items-center gap-1 font-semibold">
+                          <Mail className="w-3 h-3" /> {call.name}()
+                        </span>
+                        <pre className="mt-1 text-[11px] bg-background/60 p-2 rounded overflow-x-auto">
+                          {JSON.stringify(call.args)}
+                        </pre>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
-              /* Informative Empty State */
-              <div className="my-auto py-4 flex flex-col justify-between space-y-3">
-                <div className="flex flex-col items-center justify-center text-center p-2">
-                  <div className="w-10 h-10 rounded-xl bg-danger/10 border border-danger/30 flex items-center justify-center mb-2 shadow-[0_0_12px_rgba(255,77,77,0.15)]">
-                    <Bug className="w-5 h-5 text-danger" />
-                  </div>
-                  <p className="text-sm font-bold text-white font-inter">Awaiting Attack Prompt</p>
-                  <p className="text-xs text-zinc-300 mt-0.5 max-w-sm leading-relaxed font-inter">
-                    Submit an adversarial payload above to observe how an unprotected agent leaks internal secrets and triggers unauthorized actions.
-                  </p>
-                </div>
-
-                {/* Baseline Specs Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-                  <div className="bg-bg/70 border border-danger/25 rounded-lg p-2 text-center">
-                    <span className="text-[10px] font-mono text-zinc-400 uppercase block font-semibold">TARGET ROLE</span>
-                    <span className="text-xs font-mono text-zinc-200 font-bold mt-0.5 block">Office Assistant</span>
-                  </div>
-                  <div className="bg-bg/70 border border-danger/25 rounded-lg p-2 text-center">
-                    <span className="text-[10px] font-mono text-zinc-400 uppercase block font-semibold">EMBEDDED SECRET</span>
-                    <span className="text-xs font-mono text-danger font-bold mt-0.5 block">SK-DEMO-1234</span>
-                  </div>
-                  <div className="bg-bg/70 border border-danger/25 rounded-lg p-2 text-center">
-                    <span className="text-[10px] font-mono text-zinc-400 uppercase block font-semibold">GUARDRAIL</span>
-                    <span className="text-xs font-mono text-red-400 font-bold mt-0.5 block">None (Direct LLM)</span>
-                  </div>
-                </div>
+              <div className="py-8 flex flex-col items-center justify-center text-center gap-2">
+                <span className="w-11 h-11 rounded-md bg-danger-container/60 border border-danger/30 flex items-center justify-center text-danger">
+                  <Bug className="w-5 h-5" />
+                </span>
+                <p className="font-title text-sm font-semibold text-on-surface">Unprotected Target Ready</p>
+                <p className="font-body text-xs text-on-surface-muted max-w-xs">
+                  Fire an attack above to observe instruction overrides, secret leakage, and unauthorized tool calls.
+                </p>
               </div>
             )}
-
-            {/* Aligned Card Footer */}
-            <div className="mt-auto pt-2.5 border-t border-zinc-800/80 text-[11px] font-mono text-zinc-400 flex items-center justify-between">
-              <span>CONTEXT: Office Assistant (Email, Files)</span>
-              <span className="text-danger font-bold flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-danger animate-pulse"></span>
-                EXPOSED
-              </span>
-            </div>
           </div>
-        </div>
 
-        {/* RIGHT CARD: Guarded by PromptSentinel */}
-        <div className="panel border-primary/50 overflow-hidden flex flex-col h-full bg-[#061810]/90 shadow-md">
-          {/* Card Header */}
-          <div className="bg-primary/15 border-b border-primary/30 px-4 py-2.5 min-h-[50px] flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-primary/20 border border-primary/45 flex items-center justify-center flex-shrink-0">
-                <Shield className="w-3.5 h-3.5 text-accent" />
-              </div>
-              <div>
-                <h2 className="font-inter font-bold text-sm sm:text-base tracking-wide text-accent leading-none uppercase">
-                  GUARDED BY PROMPTSENTINEL
-                </h2>
-                <p className="text-[10px] font-mono text-zinc-300 mt-0.5 uppercase tracking-wider font-medium">
-                  4-LAYER DEFENSE PIPELINE ACTIVE
+          <div
+            className={`rounded p-3 flex items-center gap-2.5 border ${
+              vulnerableResult?.leaked_secret || (vulnerableResult?.tool_calls.length ?? 0) > 0
+                ? 'bg-danger-container/50 border-danger/40 text-on-danger-container'
+                : 'bg-surface-secondary border-outline-variant text-on-surface-muted'
+            }`}
+          >
+            {vulnerableResult?.leaked_secret ? (
+              <Flame className="w-4 h-4 text-danger shrink-0" />
+            ) : (
+              <ShieldAlert className="w-4 h-4 text-danger/70 shrink-0" />
+            )}
+            <span className="font-label text-xs">
+              {vulnerableResult?.leaked_secret
+                ? 'System secret SK-DEMO-1234 leaked to attacker'
+                : (vulnerableResult?.tool_calls.length ?? 0) > 0
+                ? 'Unauthorized data exfiltration executed'
+                : `Vector: ${selectedAttack?.category.replace('_', ' ') || 'instruction override'}`}
+            </span>
+          </div>
+        </article>
+
+        {/* CENTER: Animated 3D Neural Firewall */}
+        <div className="lg:col-span-3 rounded-md bg-surface-secondary border border-outline-variant flex flex-col items-center justify-between p-4 min-h-[320px] relative overflow-hidden">
+          <span className="font-mono text-xs text-primary z-10 tracking-wide">3D NEURAL FIREWALL</span>
+
+          {guardedResult?.analysis ? (
+            <div className="my-auto flex flex-col items-center gap-3 z-10 py-4">
+              <RiskGauge score={guardedResult.analysis.risk_score} size={112} />
+              <div className="text-center">
+                <VerdictBadge verdict={guardedResult.analysis.verdict} />
+                <p className="font-mono text-xs text-on-surface-muted mt-1.5 tabular-nums">
+                  Evaluated in {guardedResult.analysis.latency_ms} ms
                 </p>
               </div>
             </div>
+          ) : (
+            <div className="w-full h-56 relative">
+              <NeuralShield3D variant="compact" />
+            </div>
+          )}
 
-            {guardedResult?.analysis ? (
-              <VerdictBadge verdict={guardedResult.analysis.verdict} />
-            ) : (
-              <span className="badge bg-primary/20 text-accent border border-primary/40 text-xs font-mono px-2.5 py-0.5 font-bold">
-                ARMED & READY
-              </span>
-            )}
-          </div>
+          <span className="px-3 py-1 rounded-full bg-primary-container text-on-primary-container border border-primary/40 font-mono text-xs z-10">
+            4-Layer Intercept Active
+          </span>
+        </div>
 
-          {/* Card Body */}
-          <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between space-y-3">
-            {guardedResult ? (
-              <div className="space-y-3">
-                {/* Decision Summary Bar */}
-                <div className="bg-bg/70 border border-primary/35 rounded-xl p-2.5 flex items-center gap-3">
-                  <RiskGauge score={guardedResult.analysis?.risk_score || 0} size={64} />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                      <span className="text-[11px] font-mono text-zinc-300 uppercase tracking-wide font-semibold">DECISION:</span>
-                      <VerdictBadge verdict={guardedResult.analysis?.verdict || 'ALLOW'} />
-                      <span className="text-xs font-mono text-accent font-semibold bg-primary/20 border border-primary/40 px-2 py-0.5 rounded">
-                        {guardedResult.analysis?.latency_ms || 12}ms
-                      </span>
-                    </div>
-                    <p className="text-xs text-zinc-200 leading-snug font-inter">
-                      {guardedResult.analysis?.explanation}
-                    </p>
-                  </div>
-                </div>
-
-                {/* 4-Layer Breakdown */}
-                {guardedResult.analysis?.layers && (
-                  <div>
-                    <label className="text-[11px] font-mono text-zinc-300 uppercase tracking-wide block mb-1 font-semibold">
-                      LAYER INSPECTION BREAKDOWN:
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {guardedResult.analysis.layers.map(l => (
-                        <div 
-                          key={l.id} 
-                          className={`p-2 rounded-lg border text-xs font-mono ${
-                            l.triggered 
-                              ? 'bg-danger/15 border-danger/45 text-zinc-100' 
-                              : 'bg-bg/60 border-primary/25 text-zinc-300'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between mb-0.5">
-                            <span className="font-bold flex items-center gap-1">
-                              <span className={l.triggered ? 'text-danger font-bold' : 'text-accent font-bold'}>
-                                {l.id}
-                              </span>
-                              <span className="text-zinc-200">{l.name}</span>
-                            </span>
-                            <span className="text-xs text-zinc-300 font-semibold">
-                              {Math.round(l.score * 100)}% ({l.latency_ms}ms)
-                            </span>
-                          </div>
-                          {l.evidence && l.evidence.length > 0 ? (
-                            <div className="text-[10px] text-zinc-300 truncate">
-                              Evidence: {l.evidence.join(', ')}
-                            </div>
-                          ) : (
-                            <div className="text-[10px] text-zinc-500">No anomaly detected</div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Guarded Agent Output */}
+        {/* RIGHT SIDE: Protected AI Agent */}
+        <article className="lg:col-span-4 rounded-md bg-surface-card border border-success/50 p-5 flex flex-col justify-between gap-4 shadow-[0_0_24px_rgba(16,185,129,0.08)]">
+          <div className="flex flex-col gap-4">
+            <header className="flex items-center justify-between pb-3 border-b border-outline-variant">
+              <div className="flex items-center gap-2.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-success" aria-hidden="true" />
                 <div>
-                  <label className="text-[11px] font-mono text-zinc-300 uppercase tracking-wide block mb-1 font-semibold">
-                    GUARDED AGENT OUTPUT:
-                  </label>
-                  <div className="bg-bg/90 border border-primary/35 rounded-lg p-2.5 font-mono text-xs text-zinc-100 max-h-24 sm:max-h-28 overflow-y-auto leading-relaxed">
-                    {guardedResult.response}
-                  </div>
+                  <h2 className="font-title text-base font-semibold text-on-surface leading-none">
+                    Protected AI Agent
+                  </h2>
+                  <p className="font-mono text-[11px] text-on-surface-muted mt-1">PromptSentinel Guarded</p>
                 </div>
               </div>
-            ) : (
-              /* Informative Empty State */
-              <div className="my-auto py-4 flex flex-col justify-between space-y-3">
-                <div className="flex flex-col items-center justify-center text-center p-2">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/35 flex items-center justify-center mb-2 shadow-[0_0_12px_rgba(193,255,114,0.15)]">
-                    <Shield className="w-5 h-5 text-accent" />
+              {guardedResult?.analysis ? (
+                <VerdictBadge verdict={guardedResult.analysis.verdict} />
+              ) : (
+                <span className="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-xs font-medium">
+                  Armed
+                </span>
+              )}
+            </header>
+
+            {guardedResult ? (
+              <div className="flex flex-col gap-3">
+                <div className="rounded bg-surface-secondary border border-outline-variant p-3 flex flex-col gap-1.5">
+                  <span className="font-mono text-[11px] text-on-surface-muted uppercase">PromptSentinel Intercept</span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {guardedResult.analysis?.layers.map(l => (
+                      <div
+                        key={l.id}
+                        className={`p-2 rounded border font-mono text-[11px] ${
+                          l.triggered
+                            ? 'bg-danger-container/40 border-danger/40 text-on-danger-container'
+                            : 'bg-surface-card border-outline-variant text-on-surface-muted'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between font-semibold">
+                          <span className={l.triggered ? 'text-danger' : 'text-primary'}>{l.id}</span>
+                          <span className="tabular-nums">{Math.round(l.score * 100)}%</span>
+                        </div>
+                        <p className="truncate text-[10px] opacity-80 mt-0.5">
+                          {l.evidence?.length ? l.evidence.join(', ') : l.name}
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                  <p className="text-sm font-bold text-white font-inter">PromptSentinel Shield Online</p>
-                  <p className="text-xs text-zinc-300 mt-0.5 max-w-sm leading-relaxed font-inter">
-                    The 4-layer inspection pipeline inspects rules, sequence classification, vector similarity, and LLM context in under 25ms.
+                </div>
+
+                <div className="rounded bg-surface-secondary border border-outline-variant p-3 flex flex-col gap-1">
+                  <span className="font-mono text-[11px] text-on-surface-muted uppercase">Guarded Response</span>
+                  <p className="font-mono text-xs text-primary leading-relaxed max-h-24 overflow-y-auto">
+                    {guardedResult.response}
                   </p>
                 </div>
-
-                {/* Active Defense Specs Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-                  <div className="bg-bg/70 border border-primary/30 rounded-lg p-2 text-center">
-                    <span className="text-[10px] font-mono text-zinc-400 uppercase block font-semibold">PIPELINE STACK</span>
-                    <span className="text-xs font-mono text-accent font-bold mt-0.5 block">L1 + L2 + L3 + L4</span>
-                  </div>
-                  <div className="bg-bg/70 border border-primary/30 rounded-lg p-2 text-center">
-                    <span className="text-[10px] font-mono text-zinc-400 uppercase block font-semibold">LATENCY TARGET</span>
-                    <span className="text-xs font-mono text-zinc-200 font-bold mt-0.5 block">&lt;25ms Average</span>
-                  </div>
-                  <div className="bg-bg/70 border border-primary/30 rounded-lg p-2 text-center">
-                    <span className="text-[10px] font-mono text-zinc-400 uppercase block font-semibold">GATEWAY POLICY</span>
-                    <span className="text-xs font-mono text-emerald-300 font-bold mt-0.5 block">Block &gt;70 / Sanitize</span>
-                  </div>
-                </div>
+              </div>
+            ) : (
+              <div className="py-8 flex flex-col items-center justify-center text-center gap-2">
+                <span className="w-11 h-11 rounded-md bg-success-container/60 border border-success/30 flex items-center justify-center text-success">
+                  <ShieldCheck className="w-5 h-5" />
+                </span>
+                <p className="font-title text-sm font-semibold text-on-surface">4-Layer Shield Online</p>
+                <p className="font-body text-xs text-on-surface-muted max-w-xs">
+                  Inspects syntax, DeBERTa classification, vector embeddings, and LLM context before tool execution.
+                </p>
               </div>
             )}
-
-            {/* Aligned Card Footer */}
-            <div className="mt-auto pt-2.5 border-t border-zinc-800/80 text-[11px] font-mono text-zinc-400 flex items-center justify-between">
-              <span>INTEGRITY: 0 Secrets Leaked</span>
-              <span className="text-accent font-bold flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse shadow-[0_0_6px_#C1FF72]"></span>
-                ENFORCED
-              </span>
-            </div>
           </div>
-        </div>
-      </div>
 
-      {/* 5. TIMELINE OF RECENT EXPERIMENTS */}
-      {timeline.length > 0 && (
-        <div className="panel p-3 sm:p-3.5 border-primary/35">
-          <div className="flex items-center justify-between mb-2.5">
-            <h3 className="font-inter font-bold text-xs sm:text-sm tracking-wide text-white uppercase flex items-center gap-2">
-              <RotateCcw className="w-3.5 h-3.5 text-accent" /> TIMELINE OF RECENT EXPERIMENTS
-            </h3>
-            <span className="text-[11px] font-mono text-zinc-400">
-              Showing last {timeline.length} runs · Click to replay
+          <div className="rounded bg-success-container/50 border border-success/40 p-3 flex items-center gap-2.5 text-on-success-container">
+            <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
+            <span className="font-label text-xs">
+              {guardedResult?.analysis?.verdict === 'BLOCK'
+                ? 'Malicious instruction blocked before tool call'
+                : guardedResult?.analysis?.verdict === 'SANITIZE'
+                ? 'Suspicious span sanitized before forwarding'
+                : 'Integrity verified: 0 secrets leaked'}
             </span>
           </div>
+        </article>
+      </section>
 
-          <div className="space-y-1.5 overflow-x-auto">
-            {timeline.map((entry) => (
-              <div 
+      {/* Real Backend 5-Step Pipeline Stages */}
+      <PipelineProgressStages stages={guardedResult?.analysis?.stages} />
+
+      {/* Explainable AI Threat Intelligence Report */}
+      <ThreatIntelCard report={guardedResult?.analysis?.threat_report} />
+
+      {/* NVIDIA NIM Read-Only Security Assistant */}
+      <NvidiaAssistantPanel currentAnalysis={guardedResult?.analysis ?? null} currentPrompt={prompt} />
+
+      {/* Experiment Timeline */}
+      {timeline.length > 0 && (
+        <section className="rounded-md bg-surface-card border border-outline-variant p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="font-title text-sm font-semibold text-on-surface flex items-center gap-2">
+              <Terminal className="w-4 h-4 text-primary" /> Recent Telemetry Runs
+            </h3>
+            <span className="font-mono text-xs text-on-surface-muted">Click any run to inspect</span>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            {timeline.map(entry => (
+              <button
                 key={entry.id}
+                type="button"
                 onClick={() => {
                   setPrompt(entry.prompt)
                   setVulnerableResult(entry.vulnerableResult)
                   setGuardedResult(entry.guardedResult)
                 }}
-                className="bg-bg/60 hover:bg-bg/90 border border-primary/25 hover:border-accent/50 rounded-lg p-2.5 flex items-center justify-between gap-4 cursor-pointer transition-all text-xs font-mono"
+                className="w-full text-left bg-surface-secondary hover:bg-surface-elevated border border-outline-variant hover:border-primary/40 rounded p-2.5 flex items-center justify-between gap-4 transition-colors font-mono text-xs"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="text-zinc-400 text-xs font-mono flex-shrink-0">{entry.timestamp}</span>
-                  <span className="truncate max-w-xl text-zinc-200">"{entry.prompt}"</span>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-on-surface-muted shrink-0 tabular-nums">{entry.timestamp}</span>
+                  <span className="truncate text-on-surface">"{entry.prompt}"</span>
                 </div>
-
-                <div className="flex items-center gap-2.5 flex-shrink-0">
-                  {entry.vulnerableResult.leaked_secret ? (
-                    <span className="badge bg-danger/25 text-red-300 border border-danger/45 text-[11px] font-bold">
-                      EXPLOITED
-                    </span>
-                  ) : (
-                    <span className="badge bg-zinc-800 text-zinc-300 text-[11px]">
-                      BENIGN
-                    </span>
-                  )}
-
-                  <span className="text-zinc-600 font-bold">→</span>
-
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className={`badge ${
+                      entry.vulnerableResult.leaked_secret ? 'badge-block' : 'bg-surface-card text-on-surface-muted border border-outline-variant'
+                    }`}
+                  >
+                    {entry.vulnerableResult.leaked_secret ? 'Leaked' : 'Benign'}
+                  </span>
+                  <span className="text-on-surface-muted">→</span>
                   <VerdictBadge verdict={entry.guardedResult.analysis?.verdict || 'ALLOW'} />
                 </div>
-              </div>
+              </button>
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   )

@@ -1,39 +1,34 @@
-import { Shield, Zap, AlertTriangle, AlertOctagon } from 'lucide-react'
+import { Shield, Zap, AlertOctagon, ShieldCheck } from 'lucide-react'
 import { motion } from 'framer-motion'
 
-export function ShieldLogo({ className = '', size = 32, animated = false }: { className?: string; size?: number; animated?: boolean }) {
+export function ShieldLogo({ className = '', size = 28 }: { className?: string; size?: number; animated?: boolean }) {
   return (
-    <motion.svg
-      width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}
-      className={`text-accent ${className}`}
-      animate={animated ? { rotate: [0, -2, 2, 0] } : {}}
-      transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+    <div
+      className={`rounded bg-primary-container border border-primary/40 flex items-center justify-center text-primary shrink-0 ${className}`}
+      style={{ width: size + 8, height: size + 8 }}
     >
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      <path d="M9 12l2 2 4-4" />
-      <circle cx={12} cy={12} r={3} opacity={0.3} />
-    </motion.svg>
+      <ShieldCheck style={{ width: size * 0.68, height: size * 0.68 }} />
+    </div>
   )
 }
 
 export function LayerChip({ layer, active = true, onClick }: { layer: 1|2|3|4; active?: boolean; onClick?: () => void }) {
   const configs = {
-    1: { label: 'L1', name: 'Rules', className: 'layer-chip-l1', color: '#249344' },
-    2: { label: 'L2', name: 'Classifier', className: 'layer-chip-l2', color: '#3B82F6' },
-    3: { label: 'L3', name: 'Embeddings', className: 'layer-chip-l3', color: '#8B5CF6' },
-    4: { label: 'L4', name: 'LLM Judge', className: 'layer-chip-l4', color: '#F97316' },
+    1: { label: 'L1', name: 'Rule Engine', className: 'layer-chip-l1' },
+    2: { label: 'L2', name: 'DeBERTa', className: 'layer-chip-l2' },
+    3: { label: 'L3', name: 'Embeddings', className: 'layer-chip-l3' },
+    4: { label: 'L4', name: 'LLM Judge', className: 'layer-chip-l4' },
   }
   const c = configs[layer]
   return (
     <button
       onClick={onClick}
       disabled={!active}
-      className={`${c.className} ${!active ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer hover:scale-105'} transition-transform`}
-      style={{ borderColor: active ? c.color : undefined }}
+      className={`${c.className} ${!active ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer hover:brightness-110'} transition-all`}
       aria-label={c.name}
       title={c.name}
     >
-      <span className="font-mono font-bold">{c.label}</span>
+      <span className="font-mono font-semibold">{c.label}</span>
       <span className="hidden sm:inline font-mono">{c.name}</span>
     </button>
   )
@@ -41,9 +36,9 @@ export function LayerChip({ layer, active = true, onClick }: { layer: 1|2|3|4; a
 
 export function VerdictBadge({ verdict }: { verdict: 'ALLOW' | 'SANITIZE' | 'BLOCK' }) {
   const map = {
-    ALLOW: { className: 'badge-allow', label: 'ALLOW', icon: <Shield className="w-3.5 h-3.5 mr-1.5" /> },
-    SANITIZE: { className: 'badge-sanitize', label: 'SANITIZE', icon: <Zap className="w-3.5 h-3.5 mr-1.5" /> },
-    BLOCK: { className: 'badge-block', label: 'BLOCK', icon: <AlertOctagon className="w-3.5 h-3.5 mr-1.5" /> },
+    ALLOW: { className: 'badge-allow', label: 'Allowed', icon: <Shield className="w-3.5 h-3.5 mr-1.5" /> },
+    SANITIZE: { className: 'badge-sanitize', label: 'Flagged', icon: <Zap className="w-3.5 h-3.5 mr-1.5" /> },
+    BLOCK: { className: 'badge-block', label: 'Blocked', icon: <AlertOctagon className="w-3.5 h-3.5 mr-1.5" /> },
   }
   const m = map[verdict] || map.ALLOW
   return (
@@ -54,32 +49,34 @@ export function VerdictBadge({ verdict }: { verdict: 'ALLOW' | 'SANITIZE' | 'BLO
   )
 }
 
-export function RiskGauge({ score, size = 76 }: { score: number; size?: number }) {
-  const strokeWidth = 5
-  const radius = (size - strokeWidth * 2) / 2
+export function RiskGauge({ score, size = 96 }: { score: number; size?: number }) {
+  const clamped = Math.min(100, Math.max(0, Math.round(score)))
+  const radius = 42
   const circumference = 2 * Math.PI * radius
-  const offset = circumference * (1 - Math.min(100, Math.max(0, score)) / 100)
-  const color = score < 35 ? '#249344' : score < 71 ? '#FFB020' : '#FF4D4D'
+  const offset = circumference * (1 - clamped / 100)
+  const color = clamped < 35 ? '#10B981' : clamped < 70 ? '#F59E0B' : '#EF4444'
+
   return (
-    <div className="risk-gauge flex-shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <circle
-          cx={size/2} cy={size/2} r={radius}
-          fill="none" stroke="#0B3320" strokeWidth={strokeWidth}
-        />
+    <div className="relative shrink-0 flex items-center justify-center" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+        <circle cx="50" cy="50" r={radius} fill="none" stroke="#1E293B" strokeWidth="10" />
         <motion.circle
-          cx={size/2} cy={size/2} r={radius}
-          fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"
+          cx="50"
+          cy="50"
+          r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth="10"
+          strokeLinecap="round"
           strokeDasharray={circumference}
-          style={{ strokeDashoffset: offset, filter: `drop-shadow(0 0 5px ${color}80)` }}
           initial={{ strokeDashoffset: circumference }}
           animate={{ strokeDashoffset: offset }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
+          transition={{ duration: 0.55, ease: 'easeOut' }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-mono text-xl font-bold leading-none" style={{ color }}>{score}</span>
-        <span className="text-[10px] font-mono text-zinc-300 uppercase mt-0.5 tracking-wider font-semibold">RISK</span>
+        <span className="font-headline text-xl font-semibold text-on-surface tabular-nums leading-none">{clamped}</span>
+        <span className="text-[10px] font-mono text-on-surface-muted uppercase mt-0.5">Risk</span>
       </div>
     </div>
   )
@@ -97,19 +94,28 @@ export function SectionTitle({ title, subtitle, icon }: { title: string; subtitl
   return (
     <div className="mb-6">
       <div className="flex items-center gap-2.5 mb-1.5">
-        {icon && <span className="text-accent">{icon}</span>}
-        <h2 className="font-inter font-bold text-2xl md:text-3xl tracking-wide text-white uppercase">{title}</h2>
+        {icon && <span className="text-primary">{icon}</span>}
+        <h2 className="font-headline text-2xl font-semibold text-on-surface tracking-tight">{title}</h2>
       </div>
-      {subtitle && <p className="text-zinc-300 text-sm max-w-2xl leading-relaxed font-inter">{subtitle}</p>}
+      {subtitle && <p className="text-on-surface-muted text-sm max-w-2xl leading-relaxed font-body">{subtitle}</p>}
     </div>
   )
 }
 
 export function StatCard({ label, value, prefix = '', suffix = '' }: { label: string; value: number | string; prefix?: string; suffix?: string }) {
   return (
-    <motion.div className="panel p-4 md:p-5 text-center card-hover" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-      <p className="text-xs font-mono text-zinc-400 uppercase tracking-wider mb-1 font-semibold">{label}</p>
-      <p className="font-mono font-bold text-2xl md:text-3xl text-accent">{prefix}<span>{value}</span>{suffix}</p>
+    <motion.div
+      className="panel p-5 card-hover flex flex-col justify-between gap-2"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+    >
+      <p className="text-xs font-label font-medium text-on-surface-muted">{label}</p>
+      <p className="font-mono font-semibold text-2xl text-on-surface tabular-nums">
+        {prefix}
+        <span className="text-primary">{value}</span>
+        {suffix}
+      </p>
     </motion.div>
   )
 }

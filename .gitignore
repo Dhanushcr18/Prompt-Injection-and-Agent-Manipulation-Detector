@@ -37,6 +37,8 @@ yarn-error.log*
 pnpm-debug.log*
 
 # Environment files (keep .env.example)
+.env
+backend/.env
 .env.local
 .env.*.local
 
@@ -48,3 +50,4 @@ pnpm-debug.log*
 *~
 .DS_Store
 Thumbs.db
+

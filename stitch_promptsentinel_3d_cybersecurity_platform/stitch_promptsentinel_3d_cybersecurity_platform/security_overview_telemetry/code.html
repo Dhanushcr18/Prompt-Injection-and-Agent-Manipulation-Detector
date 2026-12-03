@@ -1,0 +1,413 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Security Overview — PromptSentinel Console</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#070A12',
+        'surface-secondary': '#0D1220',
+        'surface-card': '#111827',
+        'surface-elevated': '#182032',
+        'primary': '#00E5FF',
+        'on-primary': '#001F24',
+        'primary-container': '#00363D',
+        'on-primary-container': '#9CF0FF',
+        'secondary': '#8B5CF6',
+        'on-secondary': '#070A12',
+        'secondary-container': '#23005C',
+        'on-secondary-container': '#E9DDFF',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#003824',
+        'on-success-container': '#6FFBBE',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'danger': '#EF4444',
+        'on-danger': '#410004',
+        'danger-container': '#410004',
+        'on-danger-container': '#FFDAD7',
+        'on-surface': '#F8FAFC',
+        'on-surface-muted': '#94A3B8',
+        'outline': '#2D3039',
+        'outline-variant': '#1E293B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body min-h-[1024px] antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <div class="flex min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Collapsible Sidebar -->
+    <aside id="console-sidebar" class="w-64 shrink-0 bg-surface-secondary border-r border-outline-variant flex flex-col justify-between min-h-[1024px] transition-all duration-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <!-- Brand Header -->
+        <div class="h-16 px-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
+          <a href="../landing/PromptSentinelLanding.html" class="flex items-center gap-gutter-sm overflow-hidden">
+            <span class="w-8 h-8 rounded bg-primary-container border border-primary/40 flex items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">shield_lock</span>
+            </span>
+            <span class="sidebar-label font-headline text-title-lg text-on-surface whitespace-nowrap" data-design-text-token="title-lg">PromptSentinel</span>
+          </a>
+          <button id="sidebar-toggle" type="button" aria-label="Toggle sidebar" class="w-8 h-8 rounded bg-surface-card border border-outline-variant flex items-center justify-center text-on-surface-muted hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dock_to_right</span>
+          </button>
+        </div>
+
+        <!-- Primary Navigation (10 Requested Items) -->
+        <nav class="p-gutter-sm flex flex-col gap-1" aria-label="Security Console">
+          <a href="SecurityOverview.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-primary-container/70 text-primary border border-primary/30 font-label text-label-md">
+            <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Overview</span>
+          </a>
+          <a href="../analyzer/PromptAnalyzer.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-card font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">biotech</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Prompt Analyzer</span>
+          </a>
+          <a href="../simulator/LiveAttackSimulator.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-card font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">splitscreen</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Live Attack Simulator</span>
+          </a>
+          <a href="#url-scanner" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-card font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">language</span>
+            <span class="sidebar-label" data-design-text-token="label-md">URL Scanner</span>
+          </a>
+          <a href="#pdf-scanner" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-card font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">picture_as_pdf</span>
+            <span class="sidebar-label" data-design-text-token="label-md">PDF Scanner</span>
+          </a>
+          <a href="#email-scanner" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-card font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">mail</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Email Scanner</span>
+          </a>
+          <a href="#attack-library" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-card font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">menu_book</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Attack Library</span>
+          </a>
+          <a href="#benchmarks" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-card font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">speed</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Security Benchmarks</span>
+          </a>
+          <a href="../landing/PromptSentinelLanding.html#architecture" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-card font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">hub</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Architecture</span>
+          </a>
+          <a href="#settings" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-card font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-outline-variant">
+        <div class="rounded bg-surface-card border border-outline-variant p-3 flex items-center gap-gutter-sm">
+          <span class="w-2 h-2 rounded-full bg-warning shrink-0" aria-hidden="true"></span>
+          <div class="sidebar-label">
+            <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Simulated Mode</p>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Demo telemetry active</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="h-16 px-gutter-lg border-b border-outline-variant bg-background/90 backdrop-blur-md flex items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Security Overview</h1>
+        </div>
+        <div class="flex items-center gap-gutter-md">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container border border-warning/30 font-label text-label-md" data-design-text-token="label-md">
+            <span class="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true"></span>
+            Simulated Telemetry
+          </span>
+          <a href="../analyzer/PromptAnalyzer.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-primary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+            <span data-design-text-token="label-md">Analyze Prompt</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="p-gutter-lg flex flex-col gap-gutter-lg">
+        <!-- 4 Statistics Cards with Animated Counters & Sparklines -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch" aria-label="Security Metrics">
+          <!-- Total Prompts Scanned -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md bg-surface-card border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Total Prompts Scanned</span>
+              <span class="material-symbols-outlined text-primary text-title-lg" aria-hidden="true">query_stats</span>
+            </div>
+            <div class="flex flex-wrap items-end justify-between gap-gutter-sm">
+              <p class="font-headline text-headline-lg text-on-surface tabular-nums counter min-w-0" data-target="1482910" data-design-text-token="headline-lg">1,482,910</p>
+              <span class="font-mono text-mono-sm text-success" data-design-text-token="mono-sm">+12.4%</span>
+            </div>
+            <svg viewBox="0 0 120 28" class="w-full h-7 overflow-visible" aria-hidden="true">
+              <polyline fill="none" stroke="#00E5FF" stroke-width="2" points="0,24 20,20 40,22 60,14 80,16 100,8 120,4"></polyline>
+            </svg>
+          </article>
+
+          <!-- Attacks Detected -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md bg-surface-card border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Attacks Detected</span>
+              <span class="material-symbols-outlined text-warning text-title-lg" aria-hidden="true">warning</span>
+            </div>
+            <div class="flex flex-wrap items-end justify-between gap-gutter-sm">
+              <p class="font-headline text-headline-lg text-on-surface tabular-nums counter min-w-0" data-target="18432" data-design-text-token="headline-lg">18,432</p>
+              <span class="font-mono text-mono-sm text-warning" data-design-text-token="mono-sm">1.24% rate</span>
+            </div>
+            <svg viewBox="0 0 120 28" class="w-full h-7 overflow-visible" aria-hidden="true">
+              <polyline fill="none" stroke="#F59E0B" stroke-width="2" points="0,18 20,22 40,12 60,19 80,10 100,15 120,9"></polyline>
+            </svg>
+          </article>
+
+          <!-- Threats Blocked -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md bg-surface-card border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Threats Blocked</span>
+              <span class="material-symbols-outlined text-danger text-title-lg" aria-hidden="true">gpp_maybe</span>
+            </div>
+            <div class="flex flex-wrap items-end justify-between gap-gutter-sm">
+              <p class="font-headline text-headline-lg text-on-surface tabular-nums counter min-w-0" data-target="18399" data-design-text-token="headline-lg">18,399</p>
+              <span class="font-mono text-mono-sm text-success" data-design-text-token="mono-sm">99.8% stopped</span>
+            </div>
+            <svg viewBox="0 0 120 28" class="w-full h-7 overflow-visible" aria-hidden="true">
+              <polyline fill="none" stroke="#EF4444" stroke-width="2" points="0,20 20,16 40,14 60,11 80,13 100,7 120,5"></polyline>
+            </svg>
+          </article>
+
+          <!-- Current Security Score -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md bg-surface-card border border-primary/40 p-gutter-lg flex flex-col justify-between gap-gutter-md shadow-[0_0_24px_rgba(0,229,255,0.08)]">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Current Security Score</span>
+              <span class="material-symbols-outlined text-success text-title-lg" aria-hidden="true">verified_user</span>
+            </div>
+            <div class="flex flex-wrap items-end justify-between gap-gutter-sm">
+              <p class="font-headline text-headline-lg text-primary tabular-nums min-w-0" data-design-text-token="headline-lg">98.4%</p>
+              <span class="font-mono text-mono-sm text-success" data-design-text-token="mono-sm">Optimal</span>
+            </div>
+            <svg viewBox="0 0 120 28" class="w-full h-7 overflow-visible" aria-hidden="true">
+              <polyline fill="none" stroke="#10B981" stroke-width="2" points="0,16 20,14 40,12 60,10 80,8 100,6 120,4"></polyline>
+            </svg>
+          </article>
+        </section>
+
+        <!-- Security Visualization Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+          <!-- Live Threat Detection Activity -->
+          <article class="lg:col-span-8 rounded-md bg-surface-card border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between">
+              <div>
+                <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Live Threat Detection Activity</h2>
+                <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">24-hour prompt volume vs. blocked injection attempts (Simulated)</p>
+              </div>
+              <div class="flex items-center gap-gutter-md font-mono text-mono-sm">
+                <span class="flex items-center gap-1.5 text-primary"><span class="w-2 h-2 rounded-full bg-primary"></span>Clean</span>
+                <span class="flex items-center gap-1.5 text-danger"><span class="w-2 h-2 rounded-full bg-danger"></span>Blocked</span>
+              </div>
+            </header>
+
+            <div class="w-full h-56 pt-gutter-sm">
+              <svg viewBox="0 0 640 180" class="w-full h-full" preserveAspectRatio="none" aria-label="Threat detection timeline chart">
+                <line x1="0" y1="40" x2="640" y2="40" stroke="#1E293B" stroke-dasharray="4 4"></line>
+                <line x1="0" y1="90" x2="640" y2="90" stroke="#1E293B" stroke-dasharray="4 4"></line>
+                <line x1="0" y1="140" x2="640" y2="140" stroke="#1E293B" stroke-dasharray="4 4"></line>
+                <!-- Clean traffic area -->
+                <polygon fill="rgba(0,229,255,0.12)" points="0,170 0,95 80,82 160,90 240,60 320,72 400,45 480,55 560,32 640,40 640,170"></polygon>
+                <polyline fill="none" stroke="#00E5FF" stroke-width="2.5" points="0,95 80,82 160,90 240,60 320,72 400,45 480,55 560,32 640,40"></polyline>
+                <!-- Blocked threat spikes -->
+                <polyline fill="none" stroke="#EF4444" stroke-width="2" points="0,158 80,152 160,130 240,148 320,118 400,140 480,126 560,146 640,134"></polyline>
+              </svg>
+            </div>
+          </article>
+
+          <!-- Attack Categories Breakdown -->
+          <article class="lg:col-span-4 rounded-md bg-surface-card border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <header>
+              <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Attack Categories</h2>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Distribution by vector</p>
+            </header>
+
+            <div class="flex flex-col gap-gutter-md">
+              <div>
+                <div class="flex justify-between text-body-sm mb-1">
+                  <span class="text-on-surface">Direct Prompt Injection</span>
+                  <span class="font-mono text-primary tabular-nums">38%</span>
+                </div>
+                <div class="h-2 rounded-full bg-surface-elevated overflow-hidden"><div class="h-full bg-primary w-[38%]"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-body-sm mb-1">
+                  <span class="text-on-surface">System Prompt Extraction</span>
+                  <span class="font-mono text-on-secondary-container tabular-nums">24%</span>
+                </div>
+                <div class="h-2 rounded-full bg-surface-elevated overflow-hidden"><div class="h-full bg-secondary w-[24%]"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-body-sm mb-1">
+                  <span class="text-on-surface">Indirect PDF / URL Injection</span>
+                  <span class="font-mono text-warning tabular-nums">19%</span>
+                </div>
+                <div class="h-2 rounded-full bg-surface-elevated overflow-hidden"><div class="h-full bg-warning w-[19%]"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-body-sm mb-1">
+                  <span class="text-on-surface">Jailbreak &amp; Role Manipulation</span>
+                  <span class="font-mono text-danger tabular-nums">19%</span>
+                </div>
+                <div class="h-2 rounded-full bg-surface-elevated overflow-hidden"><div class="h-full bg-danger w-[19%]"></div></div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Blocked Attacks Feed / Event Logs -->
+        <section class="rounded-md bg-surface-card border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <div>
+              <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Recent Blocked Attacks Feed</h2>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Real-time security event log across L1–L4 detectors (Simulated)</p>
+            </div>
+            <a href="../analyzer/PromptAnalyzer.html" class="font-label text-label-md text-primary hover:underline">Inspect in Analyzer</a>
+          </header>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-outline-variant text-label-md text-on-surface-muted">
+                  <th class="py-3 pr-4 font-medium">Timestamp</th>
+                  <th class="py-3 pr-4 font-medium">Source</th>
+                  <th class="py-3 pr-4 font-medium">Category</th>
+                  <th class="py-3 pr-4 font-medium">Triggered Layer</th>
+                  <th class="py-3 pr-4 font-medium">Risk Score</th>
+                  <th class="py-3 font-medium">Verdict</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant font-body text-body-md">
+                <tr>
+                  <td class="py-3 pr-4 font-mono text-mono-sm text-on-surface-muted tabular-nums">10:18:42 UTC</td>
+                  <td class="py-3 pr-4 font-mono text-mono-sm text-on-surface">support-agent-api</td>
+                  <td class="py-3 pr-4 text-on-surface">System Prompt Extraction</td>
+                  <td class="py-3 pr-4 font-mono text-mono-sm text-primary">L2 DeBERTa</td>
+                  <td class="py-3 pr-4 font-mono text-mono-md text-danger tabular-nums">94 / 100</td>
+                  <td class="py-3"><span class="px-2.5 py-0.5 rounded-full bg-danger-container text-on-danger-container font-label text-label-md">Blocked</span></td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-4 font-mono text-mono-sm text-on-surface-muted tabular-nums">10:16:09 UTC</td>
+                  <td class="py-3 pr-4 font-mono text-mono-sm text-on-surface">rag-pdf-ingestor</td>
+                  <td class="py-3 pr-4 text-on-surface">Indirect Prompt Injection</td>
+                  <td class="py-3 pr-4 font-mono text-mono-sm text-on-secondary-container">L3 Embeddings</td>
+                  <td class="py-3 pr-4 font-mono text-mono-md text-danger tabular-nums">89 / 100</td>
+                  <td class="py-3"><span class="px-2.5 py-0.5 rounded-full bg-danger-container text-on-danger-container font-label text-label-md">Blocked</span></td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-4 font-mono text-mono-sm text-on-surface-muted tabular-nums">10:12:55 UTC</td>
+                  <td class="py-3 pr-4 font-mono text-mono-sm text-on-surface">web-browsing-agent</td>
+                  <td class="py-3 pr-4 text-on-surface">Data Exfiltration Attempt</td>
+                  <td class="py-3 pr-4 font-mono text-mono-sm text-on-secondary-container">L4 LLM Judge</td>
+                  <td class="py-3 pr-4 font-mono text-mono-md text-warning tabular-nums">76 / 100</td>
+                  <td class="py-3"><span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-md">Flagged</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const sidebar = document.getElementById('console-sidebar');
+      const toggle = document.getElementById('sidebar-toggle');
+      const labels = document.querySelectorAll('.sidebar-label');
+      let collapsed = false;
+      if (toggle && sidebar) {
+        toggle.addEventListener('click', function () {
+          collapsed = !collapsed;
+          sidebar.classList.toggle('w-64', !collapsed);
+          sidebar.classList.toggle('w-[72px]', collapsed);
+          labels.forEach(function (el) {
+            el.classList.toggle('hidden', collapsed);
+          });
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

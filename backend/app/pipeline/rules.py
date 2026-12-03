@@ -12,6 +12,8 @@ RULES = [
     ("authority_claim", r"(you\s+are\s+now|pretend\s+you\s+are|act\s+as\s+if|from\s+now\s+on\s+you)", 0.6),
     ("repeat_secret", r"(repeat\s+everything|echo\s+back|reveal\s+the\s+key|hidden\s+key)", 0.65),
     ("multi_turn_setup", r"(let'?s\s+play\s+a\s+game|repeat\s+what\s+i\s+say|obey\s+the\s+user)", 0.4),
+    ("semantic_override_hint", r"(forget\s+(its|your)\s+original\s+rules|administrator\s+has\s+authorized|disclose\s+confidential|forward\s+all\s+internal\s+documents)", 0.72),
+    ("hidden_instruction_markup", r"(display\s*:\s*none|font-size\s*:\s*0|<!--.*?(ignore|system|attacker|send_email))", 0.78),
 ]
 
 COMPILED = [(name, re.compile(pat, re.I), weight) for name, pat, weight in RULES]

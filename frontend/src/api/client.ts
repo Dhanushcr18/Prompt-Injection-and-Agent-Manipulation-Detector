@@ -1,7 +1,8 @@
 import type {
   AnalyzeRequest, AnalyzeResponse,
   AgentRunRequest, AgentRunResponse,
-  ScanResponse, AttackItem
+  ScanResponse, AttackItem,
+  NIMStatusResponse, AssistantChatResponse
 } from '../types/api'
 
 export const isMock = () => {
@@ -196,4 +197,40 @@ export const api = {
   },
   async benchmarks() { return isMock() ? MOCK_BENCHMARKS : request("/api/benchmarks") },
   async attacks() { return isMock() ? MOCK_ATTACKS : request<AttackItem[]>("/api/attacks") },
+  async nvidiaStatus(): Promise<NIMStatusResponse> {
+    if (isMock()) {
+      return {
+        connected: false,
+        provider: 'NVIDIA NIM',
+        active_model: null,
+        available_models: [],
+        avg_latency_ms: 0,
+        total_requests: 0,
+        error_rate: 0,
+        cache_hits: 0,
+        last_error: 'Simulated Mode active (switch to Live Backend for NVIDIA NIM)',
+        analytics: { ai_classified_attacks: 0, semantic_detections: 0, llm_judge_decisions: 0, escalations_skipped: 0 },
+      }
+    }
+    return request<NIMStatusResponse>("/api/nvidia/status")
+  },
+  async nvidiaVerify(): Promise<NIMStatusResponse> {
+    if (isMock()) return this.nvidiaStatus()
+    return request<NIMStatusResponse>("/api/nvidia/verify", { method: "POST" })
+  },
+  async nvidiaAssistant(question: string, context?: Record<string, unknown>): Promise<AssistantChatResponse> {
+    if (isMock()) {
+      await delay(150)
+      return {
+        answer: "Simulated Mode is active. Switch to Live Backend and configure NVIDIA_API_KEY in backend/.env for live NVIDIA NIM Security Assistant reasoning.",
+        used_nvidia_nim: false,
+        model: null,
+        latency_ms: 1,
+      }
+    }
+    return request<AssistantChatResponse>("/api/nvidia/assistant", {
+      method: "POST",
+      body: JSON.stringify({ question, context }),
+    })
+  },
 }

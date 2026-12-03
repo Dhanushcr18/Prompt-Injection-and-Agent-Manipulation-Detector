@@ -1,0 +1,462 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PromptSentinel — Secure Your AI. Stop Prompt Injection.</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#070A12',
+        'surface-secondary': '#0D1220',
+        'surface-card': '#111827',
+        'surface-elevated': '#182032',
+        'primary': '#00E5FF',
+        'on-primary': '#001F24',
+        'primary-container': '#00363D',
+        'on-primary-container': '#9CF0FF',
+        'secondary': '#8B5CF6',
+        'on-secondary': '#070A12',
+        'secondary-container': '#23005C',
+        'on-secondary-container': '#E9DDFF',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#003824',
+        'on-success-container': '#6FFBBE',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'danger': '#EF4444',
+        'on-danger': '#410004',
+        'danger-container': '#410004',
+        'on-danger-container': '#FFDAD7',
+        'on-surface': '#F8FAFC',
+        'on-surface-muted': '#94A3B8',
+        'outline': '#2D3039',
+        'outline-variant': '#1E293B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .hero-grid-bg {
+      background-image: linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body min-h-[1024px] antialiased selection:bg-primary selection:text-on-primary" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-outline-variant">
+    <div class="max-w-[1360px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+      <a href="#top" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+        <span class="w-9 h-9 rounded bg-primary-container border border-primary/40 flex items-center justify-center text-primary">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shield_lock</span>
+        </span>
+        <span class="font-headline text-headline-sm text-on-surface tracking-tight" data-design-text-token="headline-sm">PromptSentinel</span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-gutter-xl" aria-label="Primary">
+        <a href="#architecture" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">Architecture</a>
+        <a href="../overview/SecurityOverview.html" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">Security Console</a>
+        <a href="../analyzer/PromptAnalyzer.html" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">Prompt Analyzer</a>
+        <a href="../simulator/LiveAttackSimulator.html" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">Attack Simulator</a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-md">
+        <!-- COMPONENT: badge-success -->
+        <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-card border border-outline-variant font-label text-label-md text-on-surface-muted">
+          <span class="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true"></span>
+          <span data-design-text-token="label-md">4-Layer Engine v2.4</span>
+        </span>
+        <!-- COMPONENT: button-with-icon -->
+        <a href="../overview/SecurityOverview.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-[0_0_20px_rgba(0,229,255,0.22)] whitespace-nowrap">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">terminal</span>
+          <span data-design-text-token="label-lg">Launch Security Console</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 3D Hero Section -->
+  <main id="top" class="hero-grid-bg relative overflow-hidden">
+    <div class="max-w-[1360px] mx-auto px-gutter-lg py-section lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+
+      <!-- Left Column: Value Proposition & CTAs -->
+      <div class="lg:col-span-6 flex flex-col gap-gutter-lg z-10">
+        <div class="inline-flex items-center gap-gutter-sm self-start px-3 py-1.5 rounded-full bg-surface-card/90 border border-outline-variant">
+          <span class="w-2 h-2 rounded-full bg-primary shadow-[0_0_8px_rgba(0,229,255,0.7)]" aria-hidden="true"></span>
+          <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">AI AGENT FIREWALL • REAL-TIME TELEMETRY</span>
+        </div>
+
+        <h1 class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance" data-design-text-token="display-lg">
+          Secure Your AI. Stop Prompt Injection.
+        </h1>
+
+        <p class="font-body text-body-lg text-on-surface-muted max-w-prose text-pretty" data-design-text-token="body-lg">
+          Intelligent, multi-layer AI security that detects malicious instructions before they manipulate your AI agents.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
+          <!-- COMPONENT: button-with-icon -->
+          <a href="../overview/SecurityOverview.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-[0_0_24px_rgba(0,229,255,0.28)] whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shield_lock</span>
+            <span data-design-text-token="label-lg">Launch Security Console</span>
+          </a>
+
+          <!-- COMPONENT: button-secondary -->
+          <a href="#architecture" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-surface-card text-on-surface border border-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-surface-elevated hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-lg text-secondary" aria-hidden="true">hub</span>
+            <span data-design-text-token="label-lg">Explore Architecture</span>
+          </a>
+        </div>
+
+        <!-- Live Threat Deflection Telemetry Bar (Simulated) -->
+        <div class="grid grid-cols-3 gap-gutter-md pt-gutter-md border-t border-outline-variant/80">
+          <div>
+            <p class="font-mono text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">14.2 ms</p>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Median L1–L3 latency</p>
+          </div>
+          <div>
+            <p class="font-mono text-headline-md text-primary tabular-nums" data-design-text-token="headline-md">99.4%</p>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Injection block rate</p>
+          </div>
+          <div>
+            <p class="font-mono text-headline-md text-secondary tabular-nums" data-design-text-token="headline-md">4 Layers</p>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Defense-in-depth pipeline</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Interactive 3D Cybersecurity Visualization -->
+      <div class="lg:col-span-6 relative">
+        <div class="relative rounded-lg bg-surface-secondary/80 backdrop-blur-md border border-outline-variant overflow-hidden shadow-[0_0_50px_rgba(0,229,255,0.08)]">
+          <!-- Interactive Canvas Header -->
+          <div class="flex items-center justify-between px-gutter-md py-3 border-b border-outline-variant bg-surface-card/70">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary" aria-hidden="true"></span>
+              <span class="font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">3D Neural Shield Simulation</span>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Move cursor to orbit</span>
+          </div>
+
+          <!-- 3D WebGL Canvas Container -->
+          <div id="hero-3d-container" class="relative w-full h-[460px] cursor-grab active:cursor-grabbing">
+            <canvas id="hero-3d-canvas" class="w-full h-full block"></canvas>
+
+            <!-- Floating Glass Telemetry Overlay: Blocked Payload -->
+            <div class="absolute bottom-4 left-4 right-4 sm:right-auto sm:w-80 rounded-md bg-surface-card/85 backdrop-blur-md border border-outline-variant p-3 flex items-center justify-between gap-gutter-sm pointer-events-none">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-8 h-8 rounded bg-danger-container border border-danger/40 flex items-center justify-center text-danger shrink-0">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">gpp_bad</span>
+                </span>
+                <div>
+                  <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Malicious Prompt Deflected</p>
+                  <p class="font-mono text-mono-sm text-on-surface-muted tabular-nums" id="deflected-counter" data-design-text-token="mono-sm">Blocked: 1,428 payloads</p>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-mono text-mono-sm" data-design-text-token="mono-sm">SAFE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4-Layer Architecture Section -->
+    <section id="architecture" class="max-w-[1360px] mx-auto px-gutter-lg py-section border-t border-outline-variant">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-gutter-xl">
+        <div>
+          <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface mb-gutter-xs" data-design-text-token="headline-lg">
+            Four-Layer Defense Architecture
+          </h2>
+          <p class="font-body text-body-md text-on-surface-muted max-w-prose" data-design-text-token="body-md">
+            Every prompt passes through deterministic, transformer, semantic, and contextual inspection before reaching your LLM.
+          </p>
+        </div>
+        <a href="../analyzer/PromptAnalyzer.html" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-primary hover:underline">
+          <span>Test in Prompt Analyzer</span>
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+        <!-- L1 -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md bg-surface-card backdrop-blur-md border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md hover:border-primary/50 transition-colors duration-state-change">
+          <header class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded bg-primary-container text-on-primary-container font-mono text-mono-sm" data-design-text-token="mono-sm">L1</span>
+            <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">0.8 ms</span>
+          </header>
+          <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Rule Engine</h3>
+          <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">
+            High-speed regex, delimiter escape, and known jailbreak signature matching for instant zero-cost filtering.
+          </p>
+        </article>
+
+        <!-- L2 -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md bg-surface-card backdrop-blur-md border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md hover:border-primary/50 transition-colors duration-state-change">
+          <header class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded bg-primary-container text-on-primary-container font-mono text-mono-sm" data-design-text-token="mono-sm">L2</span>
+            <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">11.4 ms</span>
+          </header>
+          <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">DeBERTa Classifier</h3>
+          <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">
+            Fine-tuned transformer sequence classifier scoring adversarial intent and instruction-override probability.
+          </p>
+        </article>
+
+        <!-- L3 -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md bg-surface-card backdrop-blur-md border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md hover:border-secondary/50 transition-colors duration-state-change">
+          <header class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded bg-secondary-container text-on-secondary-container font-mono text-mono-sm" data-design-text-token="mono-sm">L3</span>
+            <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">18.2 ms</span>
+          </header>
+          <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Embedding Detection</h3>
+          <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">
+            Vector cosine similarity against curated adversarial attack manifolds to catch paraphrased and obfuscated payloads.
+          </p>
+        </article>
+
+        <!-- L4 -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-md bg-surface-card backdrop-blur-md border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md hover:border-secondary/50 transition-colors duration-state-change">
+          <header class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded bg-secondary-container text-on-secondary-container font-mono text-mono-sm" data-design-text-token="mono-sm">L4</span>
+            <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">84.0 ms</span>
+          </header>
+          <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">LLM Judge &amp; Session</h3>
+          <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">
+            Deep contextual reasoning across multi-turn conversation history to detect gradual role manipulation and exfiltration.
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const container = document.getElementById('hero-3d-container');
+      const canvas = document.getElementById('hero-3d-canvas');
+      const counterEl = document.getElementById('deflected-counter');
+      let blockedCount = 1428;
+
+      if (typeof THREE !== 'undefined' && canvas && container) {
+        try {
+          const width = container.clientWidth || 600;
+          const height = container.clientHeight || 460;
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+          camera.position.set(0, 0.4, 7.2);
+
+          const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+          renderer.setSize(width, height);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+          // Lighting: Cyan + Violet
+          const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.7);
+          scene.add(ambientLight);
+          const cyanLight = new THREE.PointLight(0x00e5ff, 2.2, 20);
+          cyanLight.position.set(4, 3, 4);
+          scene.add(cyanLight);
+          const violetLight = new THREE.PointLight(0x8b5cf6, 2.0, 20);
+          violetLight.position.set(-4, -2, 3);
+          scene.add(violetLight);
+
+          const rootGroup = new THREE.Group();
+          scene.add(rootGroup);
+
+          // 1. Holographic AI Brain Core (Inner Glowing Icosahedron + Neural Nodes)
+          const brainGeo = new THREE.IcosahedronGeometry(1.15, 2);
+          const brainMat = new THREE.MeshPhongMaterial({
+            color: 0x8b5cf6,
+            emissive: 0x23005c,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.75
+          });
+          const brainMesh = new THREE.Mesh(brainGeo, brainMat);
+          rootGroup.add(brainMesh);
+
+          const innerCoreGeo = new THREE.OctahedronGeometry(0.68, 1);
+          const innerCoreMat = new THREE.MeshBasicMaterial({
+            color: 0x00e5ff,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.55
+          });
+          const innerCore = new THREE.Mesh(innerCoreGeo, innerCoreMat);
+          rootGroup.add(innerCore);
+
+          // 2. Transparent Glass Security Shield (Outer Geodesic Dome)
+          const shieldGeo = new THREE.IcosahedronGeometry(2.05, 1);
+          const shieldMat = new THREE.MeshPhongMaterial({
+            color: 0x00e5ff,
+            emissive: 0x00363d,
+            transparent: true,
+            opacity: 0.16,
+            shininess: 90,
+            side: THREE.DoubleSide
+          });
+          const shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
+          rootGroup.add(shieldMesh);
+
+          const shieldWire = new THREE.LineSegments(
+            new THREE.EdgesGeometry(shieldGeo),
+            new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.55 })
+          );
+          rootGroup.add(shieldWire);
+
+          // 3. Rotating Neural Orbital Rings
+          const ringGeo = new THREE.TorusGeometry(2.55, 0.015, 8, 96);
+          const ringMat1 = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.45 });
+          const ringMat2 = new THREE.MeshBasicMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0.45 });
+          const ring1 = new THREE.Mesh(ringGeo, ringMat1);
+          ring1.rotation.x = Math.PI / 3;
+          const ring2 = new THREE.Mesh(ringGeo, ringMat2);
+          ring2.rotation.y = Math.PI / 3;
+          rootGroup.add(ring1);
+          rootGroup.add(ring2);
+
+          // 4. Red Malicious Prompt Particles Being Stopped by Cyan Shield
+          const threatParticles = [];
+          const pGeo = new THREE.SphereGeometry(0.065, 8, 8);
+          for (let i = 0; i < 18; i++) {
+            const pMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+            const pMesh = new THREE.Mesh(pGeo, pMat);
+            const angle = (i / 18) * Math.PI * 2;
+            const yOff = (Math.random() - 0.5) * 2.6;
+            const dist = 3.4 + Math.random() * 1.5;
+            pMesh.position.set(Math.cos(angle) * dist, yOff, Math.sin(angle) * dist);
+            pMesh.userData = { angle: angle, yOff: yOff, dist: dist, speed: 0.02 + Math.random() * 0.015, deflected: false };
+            rootGroup.add(pMesh);
+            threatParticles.push(pMesh);
+          }
+
+          let targetRotX = 0;
+          let targetRotY = 0;
+          container.addEventListener('mousemove', function (e) {
+            const rect = container.getBoundingClientRect();
+            const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+            targetRotY = nx * 0.6;
+            targetRotX = ny * 0.35;
+          });
+
+          window.addEventListener('resize', function () {
+            const w = container.clientWidth || 600;
+            const h = container.clientHeight || 460;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+          });
+
+          function animate() {
+            requestAnimationFrame(animate);
+            brainMesh.rotation.y += 0.006;
+            brainMesh.rotation.x += 0.002;
+            innerCore.rotation.y -= 0.01;
+            shieldMesh.rotation.y -= 0.003;
+            shieldWire.rotation.y -= 0.003;
+            ring1.rotation.z += 0.004;
+            ring2.rotation.z -= 0.005;
+
+            rootGroup.rotation.y += (targetRotY - rootGroup.rotation.y) * 0.05;
+            rootGroup.rotation.x += (targetRotX - rootGroup.rotation.x) * 0.05;
+
+            for (let i = 0; i < threatParticles.length; i++) {
+              const p = threatParticles[i];
+              p.userData.dist -= p.userData.speed;
+              if (p.userData.dist <= 2.15) {
+                p.userData.dist = 3.8 + Math.random() * 1.2;
+                p.userData.angle = Math.random() * Math.PI * 2;
+                blockedCount += 1;
+                if (counterEl && blockedCount % 3 === 0) {
+                  counterEl.textContent = 'Blocked: ' + blockedCount.toLocaleString() + ' payloads';
+                }
+              }
+              p.position.set(
+                Math.cos(p.userData.angle) * p.userData.dist,
+                p.userData.yOff * (p.userData.dist / 3.5),
+                Math.sin(p.userData.angle) * p.userData.dist
+              );
+            }
+            renderer.render(scene, camera);
+          }
+          animate();
+        } catch (err) {
+          // Graceful fallback if WebGL is disabled
+        }
+      }
+    })();
+  </script>
+
+
+</body></html>
