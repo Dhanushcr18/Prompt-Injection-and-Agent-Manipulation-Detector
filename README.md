@@ -1,25 +1,26 @@
 # PromptSentinel 🛡️
-### Layered Defense System Against Prompt Injection & Agent Manipulation
-**Infothon 7.0 · Vidyavardhaka College of Engineering**
 ### Real-Time Layered Defense Gateway Against Prompt Injection & Autonomous Agent Manipulation
 
-PromptSentinel is a production-quality, real-time security gateway that stops **direct**, **multi-turn**, and **indirect** prompt injections before they can hijack autonomous AI agents. Ranked **LLM01** on the OWASP Top 10 for Large Language Models, prompt injection allows adversaries to override system instructions, extract sensitive secrets, and trigger unauthorized tools.
+[![Live Demo](https://img.shields.io/badge/Live%20App-Vercel-00E5FF?style=for-the-badge&logo=vercel&logoColor=white)](https://prompt-injection-and-agent-manipula.vercel.app/)
+[![Backend API](https://img.shields.io/badge/API-Render-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://prompt-injection-and-agent-manipulation.onrender.com/docs)
+[![NVIDIA NIM](https://img.shields.io/badge/AI%20Engine-NVIDIA%20NIM%20Nemotron-76B900?style=for-the-badge&logo=nvidia&logoColor=white)](https://build.nvidia.com/)
+
 [![OWASP Top 10 LLM01](https://img.shields.io/badge/OWASP-LLM01%20Prompt%20Injection-red.svg)](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI%200.110-009688.svg)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/Frontend-React%2018%20%7C%20TypeScript-61DAFB.svg)](https://react.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Styling-Tailwind%20CSS%203.4-38B2AC.svg)](https://tailwindcss.com/)
-[![PyTorch](https://img.shields.io/badge/ML-PyTorch%20%7C%20DeBERTa--v3-EE4C2C.svg)](https://pytorch.org/)
+[![Three.js](https://img.shields.io/badge/3D%20WebGL-Three.js-black.svg)](https://threejs.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Hackathon](https://img.shields.io/badge/Infothon-7.0%20%C2%B7%20VVCE-accent.svg)](https://vvce.ac.in)
 
-PromptSentinel implements a 4-layer defense-in-depth pipeline (Rules, Classifier, Embeddings, LLM Judge) that reduces Attack Success Rate (ASR) from **78% down to 4%** with sub-25ms average latency.
+> **Live Web App:** [https://prompt-injection-and-agent-manipula.vercel.app/](https://prompt-injection-and-agent-manipula.vercel.app/)  
+> **Live Attack Simulator:** [https://prompt-injection-and-agent-manipula.vercel.app/demo](https://prompt-injection-and-agent-manipula.vercel.app/demo)  
+> **Backend API & Swagger Docs:** [https://prompt-injection-and-agent-manipulation.onrender.com/docs](https://prompt-injection-and-agent-manipulation.onrender.com/docs)  
 > **Infothon 7.0 · Vidyavardhaka College of Engineering (VVCE)**  
 > **Repository:** [https://github.com/Dhanushcr18/Prompt-Injection-and-Agent-Manipulation-Detector.git](https://github.com/Dhanushcr18/Prompt-Injection-and-Agent-Manipulation-Detector.git)
 
 ---
 
-## ⚡ 3-Minute Judge Quickstart Walkthrough
 ## 📌 Table of Contents
 - [Executive Overview](#-executive-overview)
 - [The Threat: OWASP LLM01 & Agent Hijacking](#-the-threat-owasp-llm01--agent-hijacking)
